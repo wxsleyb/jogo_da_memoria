@@ -4,7 +4,12 @@
  */
 window.RankingOnline = (() => {
   const cfg = window.RANKING_CONFIG || {};
-  const url = String(cfg.supabaseUrl || '').trim().replace(/\/$/, '');
+  // Aceita também o endereço copiado de Data API (/rest/v1/) e
+  // a URL completa da Edge Function, normalizando para a URL base.
+  const rawUrl = String(cfg.supabaseUrl || '').trim();
+  const url = rawUrl
+    .replace(/\/(?:rest\/v1|functions\/v1\/memory-ranking)\/?$/i, '')
+    .replace(/\/+$/, '');
   const enabled = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url);
   let widgetId = null;
   let widgetToken = '';
