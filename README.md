@@ -1,38 +1,88 @@
-# Jogo da Memória
 
-Este é um simples jogo da memória de até 32 pares desenvolvido com HTML, CSS e JavaScript. O jogo consiste em encontrar todos os pares de cartas virando-as uma de cada vez. O objetivo é encontrar todos os pares com o menor número de tentativas possível.
+# 🎮 Jogo da Memória
 
-### Link para acessar:
-https://wxsleyb.github.io/jogo_da_memoria/
+Jogo da memória desenvolvido com **HTML, CSS e JavaScript**, com interface **Pixel Retro** inspirada nos videogames clássicos. O objetivo é encontrar todos os pares de fotografias com o menor número possível de tentativas.
 
-### Passo a Passo para Baixar do GitHub e Jogar:
+🌐 **[Jogar online pelo GitHub Pages](https://wxsleyb.github.io/jogo_da_memoria/)**
 
-1. **Clonando o Repositório:**
-   - No canto superior direito da página do repositório, você encontrará um botão verde chamado "Code".
-   - Clique no botão "Code" e, em seguida, clique em "Download ZIP" para baixar o código-fonte do jogo em um arquivo ZIP compactado.
+## 🕹️ Dificuldades
 
-2. **Extraindo o Arquivo ZIP:**
-   - Após o download ser concluído, localize o arquivo ZIP no seu computador e extraia (descompacte) seu conteúdo para uma pasta de sua escolha. (Geralmente é usado o programa WinRar pra descompactar)
+O jogo oferece quatro níveis fixos:
 
-3. **Abrindo o Jogo:**
-   - Navegue até a pasta onde você extraiu os arquivos do jogo.
-   - Abra a pasta e localize o arquivo `index.html`.
-   - Dê um clique duplo no arquivo `index.html` para abri-lo em seu navegador da web padrão ou clique com botão direito e abrir com, selecione o navegador (Mozilla, Chrome, etc) de preferência.
+| Dificuldade | Pares | Cartas |
+| --- | ---: | ---: |
+| **Fácil** | 3 | 6 |
+| **Médio** | 6 | 12 |
+| **Difícil** | 12 | 24 |
+| **Muito Difícil** | 16 | 32 |
 
-4. **Configurando o Jogo:**
-   - No campo de entrada, insira o número desejado de pares de cartas para jogar (entre 1 e 32).
-   - Clique no botão "Iniciar Jogo".
+A quantidade de pares não pode ser personalizada.
 
-5. **Jogando:**
-   - Uma grade de cartas será exibida.
-   - Clique em uma carta para virá-la e revelar a imagem.
-   - Em seguida, clique em outra carta para tentar encontrar o par correspondente.
-   - Se as duas cartas viradas formarem um par, elas permanecerão viradas.
-   - Caso contrário, elas serão viradas de volta após um breve intervalo.
-   - Continue virando as cartas e procurando pares até encontrar todos.
+## ✨ Funcionalidades
 
-6. **Concluindo o Jogo:**
-   - O jogo termina quando todos os pares forem encontrados.
+- Cartas com fotografias carregadas pelo **Picsum Photos**, renovadas a cada partida.
+- Contador de **tentativas**, **cronômetro** e barra de **progresso**.
+- Opções para **pausar/retomar**, **ativar/desativar sons** e **ajustar o tamanho das cartas**.
+- **Recorde pessoal** armazenado no navegador, separado por dificuldade.
+- Classificação de **1 a 3 estrelas** ao concluir a partida.
+- Interface responsiva para computadores, tablets e celulares.
+- Integração com **Supabase** para um **ranking global Top 20 por dificuldade**, quando o serviço estiver configurado e publicado.
 
-Aproveite o jogo e divirta-se! Se precisar de mais alguma ajuda, não hesite em perguntar.
+## 🏆 Pontuação e ranking
 
+Cada tentativa equivale à revelação de **duas cartas**. Ao finalizar, o jogo atribui:
+
+| Classificação | Critério |
+| --- | --- |
+| ⭐⭐⭐ **3 estrelas** | Até **2 tentativas por par** |
+| ⭐⭐ **2 estrelas** | Mais de **2** e até **3 tentativas por par** |
+| ⭐ **1 estrela** | Mais de **3 tentativas por par** |
+
+O ranking global, quando habilitado, apresenta os **20 melhores resultados de cada dificuldade**, organizados primeiro por **menos tentativas** e, em caso de empate, por **menor tempo**. Os jogadores podem publicar o resultado com um **apelido**, sujeito a filtros e validações no servidor.
+
+> **Observação:** o ranking depende de um projeto Supabase, da execução do SQL, da publicação da Edge Function e da configuração de `ranking-config.js`. Se a integração estiver indisponível, o jogo ainda pode ser jogado localmente, sem publicar resultados globais.
+
+## ▶️ Como jogar
+
+1. Acesse o [jogo online](https://wxsleyb.github.io/jogo_da_memoria/).
+2. Escolha uma das quatro dificuldades.
+3. Clique em **Iniciar partida**.
+4. Vire duas cartas por vez para encontrar fotografias iguais.
+5. Quando as cartas forem iguais, o par permanece revelado; caso contrário, elas voltam a ficar viradas para baixo.
+6. Encontre todos os pares para concluir a partida e receber suas estrelas.
+7. Com o ranking online habilitado, você também poderá informar um apelido e enviar seu resultado para o Top 20.
+
+## 💻 Como executar localmente
+
+1. Abra o repositório no GitHub e escolha **Code → Download ZIP** ou clone o repositório.
+2. Extraia os arquivos e abra a pasta do projeto.
+3. Inicie um servidor HTTP local. Por exemplo, com Python instalado, execute na pasta do projeto:
+
+   ```bash
+   python -m http.server 8000
+   ```
+
+4. Acesse **http://localhost:8000** no navegador.
+
+As fotografias exigem conexão com a internet. Para testar a integração do ranking a partir de um endereço local, também é necessário autorizar essa origem na configuração do Supabase.
+
+## 🧩 Tecnologias
+
+- **HTML5** — estrutura e acessibilidade.
+- **CSS3** — estilo Pixel Retro, animações e responsividade.
+- **JavaScript** — regras do jogo, contadores, cronômetro e interações.
+- **Picsum Photos** — fornecimento das fotografias.
+- **GitHub Pages** — hospedagem estática.
+- **Supabase (PostgreSQL e Edge Functions)** — backend opcional do ranking global.
+
+## ⚙️ Configuração do ranking online
+
+O repositório inclui os arquivos necessários para configurar a integração:
+
+- `ranking-config.js` — URL pública do projeto Supabase e configuração do Turnstile, se utilizado.
+- `ranking-online.js` — comunicação entre o navegador e o backend.
+- `supabase/sql/instalar_ranking.sql` — estrutura e procedimentos do banco de dados.
+- `supabase/functions/memory-ranking/index.ts` — Edge Function para controlar partidas, validar resultados e filtrar apelidos.
+- `CONFIGURAR_SUPABASE.md` — instruções detalhadas de implantação.
+
+**Divirta-se e tente superar seu recorde!** 🏆
