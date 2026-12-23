@@ -174,3 +174,7 @@ button{cursor:pointer}
 .ranking-status{min-height:24px;font-size:13px;color:#c6b6ee;margin:15px 0 4px;line-height:1.5}
 .ranking-footnote{font-size:11px;color:#b2a5d0;margin:0;line-height:1.6}
 @media(max-width:680px){.ranking-content{padding:26px 13px 16px}.ranking-filter{align-items:stretch;flex-direction:column}.ranking-filter select{width:100%}.ranking-table th{font-size:7px;padding:9px 5px}.ranking-table td{font-size:11px;padding:9px 5px}.ranking-table td.ranking-name{max-width:100px}.ranking-content h2{font-size:12px}.publish-input-row{flex-direction:column}.publish-input-row button{width:100%}}
+
+/* Carregamento antecipado e controle de estados */
+.preset:disabled{cursor:progress;opacity:.68}
+#preview-start[hidden]{display:none!important}

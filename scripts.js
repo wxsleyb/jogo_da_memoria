@@ -31,7 +31,7 @@ const game = {
   locked: false, running: false, paused: false, finished: false,
   startedAt: 0, elapsedMs: 0, timerId: null, flipTimeout: null,
   version: 0, zoom: 1, soundEnabled: false,
-  onlineSession: null, rankingRequest: 0
+  onlineSession: null, onlineImages: null, preparing: false, rankingRequest: 0
 };
 
 function shuffle(items) {
@@ -100,6 +100,9 @@ function previewBoard(pairs = game.pairs) {
   }
   ui.board.appendChild(fragment);
   ui.hint.hidden = false;
+  ui.hint.querySelector('.board-hint-card strong').textContent = 'PRONTO PARA JOGAR?';
+  ui.hint.querySelector('.board-hint-card p').textContent = 'Escolha uma dificuldade e clique em iniciar para revelar as cartas.';
+  ui.previewStart.hidden = false;
 }
 
 function updateLevel(pairs = game.pairs) {
@@ -241,7 +244,71 @@ function createCard(item, position, photoSeed, version) {
   return card;
 }
 
-// O servidor controla o baralho; a face da carta é solicitada apenas ao virar.
+// O servidor informa somente as imagens disponíveis, nunca as posições dos pares.
+// Guardamos DUAS instâncias carregadas de cada foto e movemos os elementos para
+// as cartas quando forem autorizadas pelo servidor. Não há novo src nem novo download
+// ao revelar ou virar novamente uma carta que já foi vista.
+async function preloadOnlinePhotos(assets, pairs, version) {
+  if (!Array.isArray(assets) || assets.length !== pairs ||
+      new Set(assets).size !== pairs ||
+      assets.some(src => typeof src !== 'string' ||
+        !/^https:\/\/picsum\.photos\/seed\/memoria-[a-z0-9-]+\/320\/400$/.test(src))) {
+    throw new Error('A lista de fotografias recebida é inválida. Atualize o servidor do ranking.');
+  }
+  const cache = new Map();
+  let completed = 0;
+  let nextIndex = 0;
+
+  async function loadOne(src) {
+    let lastError;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const image = new Image();
+      image.className = 'front-image';
+      image.alt = '';
+      image.decoding = 'async';
+      try {
+        await new Promise((resolve, reject) => {
+          let done = false;
+          const timer = setTimeout(() => finish(false), 18000);
+          function finish(ok) {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            image.onload = image.onerror = null;
+            if (ok && image.naturalWidth > 0) resolve();
+            else reject(new Error('Falha ao carregar uma das fotografias.'));
+          }
+          image.onload = () => finish(true);
+          image.onerror = () => finish(false);
+          image.src = src;
+          if (image.complete) finish(image.naturalWidth > 0);
+        });
+        if (typeof image.decode === 'function') await image.decode();
+        return image;
+      } catch (error) { lastError = error; }
+    }
+    throw lastError || new Error('Não foi possível carregar as fotografias.');
+  }
+
+  async function worker() {
+    while (nextIndex < assets.length && version === game.version) {
+      const src = assets[nextIndex++];
+      const first = await loadOne(src);
+      const second = await loadOne(src);
+      if (version !== game.version) return;
+      cache.set(src, [first, second]);
+      completed++;
+      const info = `Carregando fotografias... ${completed} de ${pairs}`;
+      setMessage(info);
+      ui.hint.querySelector('.board-hint-card p').textContent = info + '. O cronômetro ainda está parado.';
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(4,pairs)},() => worker()));
+  if (version !== game.version) throw new Error('Preparação cancelada.');
+  if (cache.size !== pairs) throw new Error('Não foi possível preparar todas as fotografias.');
+  return cache;
+}
+
 function createOnlineCard(position, version) {
   const card = document.createElement('button');
   card.type = 'button';
@@ -288,7 +355,14 @@ async function flipOnlineCard(card, position, version) {
     }
     if (version !== game.version) return;
     const move = result.move;
-    card.querySelector('.front-image').src = move.src;
+    if (card.dataset.photoReady !== 'true') {
+      const ready = game.onlineImages?.get(move.src);
+      const image = ready?.pop();
+      if (!image || !image.complete || image.naturalWidth === 0)
+        throw new Error('Fotografia não preparada. Reinicie a partida para evitar atraso no ranking.');
+      card.querySelector('.card-front').replaceChildren(image);
+      card.dataset.photoReady = 'true';
+    }
     card.classList.add('is-flipped');
     card.setAttribute('aria-pressed', 'true');
     card.setAttribute('aria-label', `Carta ${position + 1} revelada`);
@@ -325,7 +399,7 @@ async function flipOnlineCard(card, position, version) {
           flipped.classList.remove('is-flipped', 'is-wrong');
           flipped.setAttribute('aria-pressed', 'false');
           flipped.setAttribute('aria-label', `Carta ${Number(flipped.dataset.pos) + 1}, virada para baixo`);
-          flipped.querySelector('.front-image').removeAttribute('src');
+          // Mantém a foto previamente carregada na carta, sem novo acesso à rede.
         }
         game.first = null;
         game.locked = false;
@@ -349,6 +423,9 @@ async function startGame() {
   if (ui.dialog.open) ui.dialog.close();
   cancelActiveTimers();
   game.onlineSession = null;
+  game.onlineImages = null;
+  game.preparing = true;
+  ui.presets.forEach(button => { button.disabled = true; });
   game.pairs = pairs;
   game.attempts = 0;
   game.matches = 0;
@@ -361,7 +438,10 @@ async function startGame() {
   game.elapsedMs = 0;
   ui.start.disabled = true;
   ui.startLabel.textContent = 'Preparando...';
-  ui.hint.hidden = true;
+  ui.hint.hidden = false;
+  ui.hint.querySelector('.board-hint-card strong').textContent = 'PREPARANDO O JOGO';
+  ui.hint.querySelector('.board-hint-card p').textContent = 'Preparando a partida e as fotografias. O cronômetro ainda não começou.';
+  ui.previewStart.hidden = true;
   ui.pauseOverlay.hidden = true;
   ui.pause.disabled = true;
   updateLevel(pairs);
@@ -382,6 +462,17 @@ async function startGame() {
     }
     if (version !== game.version) return;
     if (game.onlineSession) {
+      // Nenhuma posição é revelada nesta etapa. A função start retorna somente
+      // a lista embaralhada de URLs (uma por par), separada do baralho secreto.
+      game.onlineImages = await preloadOnlinePhotos(game.onlineSession.assets, pairs, version);
+      if (version !== game.version) return;
+      setMessage('Fotografias prontas! Confirmando início oficial no Supabase...');
+      ui.hint.querySelector('.board-hint-card p').textContent = 'Fotografias prontas. Confirmando início oficial no servidor...';
+      await RankingOnline.request('ready', {
+        sessionId: game.onlineSession.sessionId,
+        token: game.onlineSession.token
+      });
+      if (version !== game.version) return;
       ui.connectionNote.classList.add('is-connected');
       ui.connectionNote.textContent = 'Ranking online conectado. Esta partida pode entrar no Top 20.';
       for (let position = 0; position < pairs * 2; position++) {
@@ -399,6 +490,8 @@ async function startGame() {
     ui.board.replaceChildren(fragment);
     ui.board.classList.remove('is-preview');
     setBoardColumns(pairs);
+    ui.hint.hidden = true;
+    game.preparing = false;
     game.running = true;
     game.locked = false;
     game.startedAt = performance.now();
@@ -414,11 +507,21 @@ async function startGame() {
     if (version !== game.version) return;
     game.locked = false;
     game.running = false;
+    game.preparing = false;
+    if (game.onlineSession) {
+      ui.connectionNote.classList.remove('is-connected');
+      ui.connectionNote.textContent = 'Não foi possível preparar as fotografias. A partida ranqueada não foi iniciada.';
+    }
+    game.onlineSession = null;
+    game.onlineImages = null;
     ui.startLabel.textContent = 'Tentar novamente';
     previewBoard(pairs);
     setMessage(error.message || 'Não foi possível preparar o jogo.', true);
   } finally {
-    if (version === game.version) ui.start.disabled = false;
+    if (version === game.version) {
+      ui.start.disabled = false;
+      ui.presets.forEach(button => { button.disabled = false; });
+    }
   }
 }
 

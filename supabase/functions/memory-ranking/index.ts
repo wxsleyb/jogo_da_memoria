@@ -7,10 +7,36 @@ import { createClient } from "npm:@supabase/supabase-js@2.95.0";
 
 const VALID_PAIRS = new Set([3, 6, 12, 16]);
 const DENIED_WORDS = [
-  "merda", "bosta", "porra", "caralho", "foda", "foder", "fodase", "puta", "putaria", "puto", "pqp",
-  "buceta", "boceta", "cacete", "penis", "pinto", "piroca", "vagina", "sexo", "sexual", "porn",
-  "pornografia", "nazista", "nazismo", "hitler", "nazi", "racista", "racismo", "assassino",
-  "fuck", "shit", "bitch", "cunt", "nigger", "faggot", "pornhub", "dick", "cock", "asshole"
+  // Palavrões e insultos
+  "merda", "bosta", "porra", "caralho", "carai", "cacete",
+  "foda", "foder", "fodase", "fudido", "fudida", "fodido",
+  "fodida", "fuder", "fudeu", "puta", "puto", "putaria",
+  "prostituta", "prostituto", "vagabunda", "vagabundo", "vadia", "piranha",
+  "arrombado", "arrombada", "otario", "otaria", "babaca", "imbecil",
+  "idiota", "escroto", "escrota", "corno", "cornudo", "cornuda",
+  "filhodaputa", "filhadaputa", "vaicagar", "tomarnocu", "vaitomarnocu", "vaisefoder",
+  "vaisefuder",
+  // Termos sexuais ou explícitos
+  "buceta", "boceta", "xereca", "xoxota", "piroca", "piru",
+  "pinto", "penis", "vagina", "punheta", "boquete", "gozada",
+  "masturbacao", "porn", "pornografia", "pornhub", "sexo", "sexual",
+  "nudes",
+  // Ódio, violência, assédio e discriminação
+  "nazista", "nazismo", "hitler", "nazi", "racista", "racismo",
+  "supremacista", "pedofilo", "pedofilia", "estuprador", "estupradora", "estupro",
+  "assassino", "assassina", "genocidio", "terrorista", "traveco", "retardado",
+  "retardada",
+  // Ofensas em inglês
+  "fuck", "fucking", "shit", "bitch", "cunt", "nigger",
+  "nigga", "faggot", "dick", "cock", "asshole", "motherfucker",
+  "bastard", "slut", "whore", "retard", "bullshit",
+];
+
+// Abreviações usadas para contornar a moderação (não inclua siglas muito genéricas).
+const DENIED_ABBREVIATIONS = [
+  "bct", "fdp", "pqp", "vsf", "tnc", "tmnc", "vtnc", "pnc",
+  "kct", "crl", "krl", "crlh", "krlh", "ppk", "sfd", "fck",
+  "wtf", "stfu", "gtfo",
 ];
 const sane = (v: unknown) => typeof v === 'string' ? v : '';
 const compact = (v: string) => v.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
@@ -25,7 +51,7 @@ function validateNickname(raw: unknown): string {
   if (!/\p{Script=Latin}/u.test(name)) throw new Error('O apelido precisa conter letras.');
   const simplified = compact(name);
   const extra = (Deno.env.get('RANKING_BLOCKED_TERMS') || '').split(',').map(compact).filter(Boolean);
-  if ([...DENIED_WORDS, ...extra].some(word => simplified.includes(word)))
+  if ([...DENIED_WORDS, ...DENIED_ABBREVIATIONS, ...extra].some(word => simplified.includes(word)))
     throw new Error('Esse apelido não é permitido. Escolha outro nome.');
   return name;
 }
@@ -133,16 +159,26 @@ Deno.serve(async (req: Request) => {
       ]));
       const token=secretToken();
       const {data,error}=await db.from('memory_ranking_sessions')
-        .insert({pairs,secret_hash:await sha256(token),deck})
+        .insert({pairs,secret_hash:await sha256(token),deck,status:'preparing',started_at:null})
         .select('id').single();
       if(error) throw error;
-      return reply({sessionId:data.id,token,pairs});
+      // Lista de URLs apenas: a ordem não revela o posicionamento de nenhuma carta.
+      return reply({sessionId:data.id,token,pairs,assets:shuffle(choices.map(c=>c.src))});
     }
-    if (action==='flip' || action==='pause' || action==='resume' || action==='publish') {
+    if (action==='ready' || action==='flip' || action==='pause' || action==='resume' || action==='publish') {
       const sessionId=sane(body.sessionId),token=sane(body.token);
       if(!/^[0-9a-f]{8}-[0-9a-f-]{27,36}$/i.test(sessionId) || !/^[a-f0-9]{64}$/.test(token))
         return reply({error:'Partida inválida.'},400);
       const hash=await sha256(token);
+      if (action==='ready') {
+        // O cliente só confirma prontidão depois de carregar e decodificar as imagens.
+        // O servidor inicia o tempo neste RPC atômico; não confia em hora do cliente.
+        const {data,error}=await db.rpc('memory_mark_ready',{
+          p_session:sessionId,p_secret_hash:hash
+        });
+        if(error) throw error;
+        return reply({ready:data});
+      }
       if (action==='flip') {
         const pos=body.position;
         if(!Number.isInteger(pos) || (pos as number)<0 || (pos as number)>31)
