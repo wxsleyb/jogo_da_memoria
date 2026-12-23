@@ -178,3 +178,111 @@ button{cursor:pointer}
 /* Carregamento antecipado e controle de estados */
 .preset:disabled{cursor:progress;opacity:.68}
 #preview-start[hidden]{display:none!important}
+/* Ajustes de responsividade para iPhone e telas estreitas — Pixel Retro.
+   Adicionar ao FINAL de styles.css. Não altera a lógica do ranking. */
+.win-dialog {
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: min(900px, calc(100dvh - 24px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.win-content {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  padding: clamp(14px, 4vw, 24px);
+  overflow-wrap: anywhere;
+}
+
+.win-content h2 {
+  max-width: 100%;
+  font-size: clamp(13px, 4.1vw, 21px);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.win-stats {
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.win-stats div {
+  min-width: 0;
+  padding: 12px 3px;
+}
+
+.win-stats span {
+  font-size: clamp(5px, 1.65vw, 8px);
+  overflow-wrap: anywhere;
+}
+
+.win-stats strong {
+  font-size: clamp(12px, 3.6vw, 18px);
+  white-space: nowrap;
+}
+
+.publish-panel {
+  width: 100%;
+  min-width: 0;
+  padding: clamp(10px, 3vw, 16px);
+}
+
+.publish-input-row {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.publish-input-row input,
+.publish-input-row button {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.publish-input-row input {
+  font-size: 16px; /* evita zoom automático ao focar no Safari iOS */
+}
+
+.win-content .primary-button {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  font-size: clamp(8px, 2.6vw, 11px);
+  line-height: 1.8;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.win-close { z-index: 1; }
+
+/* Evita que o título invada o botão de fechar em telas muito estreitas. */
+@media (max-width: 360px) {
+  .win-content { padding: 13px 12px 16px; }
+  .win-dialog { max-height: calc(100dvh - 12px); }
+  .win-content h2 { font-size: 13px; }
+  .win-stats { gap: 5px; }
+  .win-stats strong { font-size: 12px; }
+}
+
+/* Pequenos ajustes no ranking geral, que usa a mesma linguagem visual. */
+@media (max-width: 440px) {
+  .ranking-dialog {
+    box-sizing: border-box;
+    max-width: calc(100vw - 20px);
+    max-height: calc(100dvh - 20px);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .ranking-content { min-width: 0; }
+  .ranking-scroll { max-width: 100%; overflow-x: auto; }
+  .ranking-table { min-width: 0; }
+}
