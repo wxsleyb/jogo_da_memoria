@@ -351,3 +351,34 @@ button{cursor:pointer}
   .stat-value { font-size: 12px; letter-spacing: -0.5px; }
   .stat-total { font-size: 9px; }
 }
+
+/* Ação mostrada somente após salvar o apelido no ranking online. */
+.publish-input-row[hidden],
+#turnstile-target[hidden],
+.view-ranking-button[hidden] {
+  display: none !important;
+}
+.view-ranking-button {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 12px 0 4px;
+  padding: 15px 10px;
+  border: 4px solid var(--border);
+  background: var(--cyan);
+  color: #1b0b2b;
+  box-shadow: 4px 4px 0 #130720;
+  font: 800 11px/1.8 'Press Start 2P', monospace;
+  text-align: center;
+  cursor: pointer;
+}
+.view-ranking-button:hover,
+.view-ranking-button:focus-visible {
+  background: #a9ebff;
+}
+@media (max-width: 440px) {
+  .view-ranking-button {
+    padding: 13px 8px;
+    font-size: clamp(8px, 2.5vw, 10px);
+  }
+}

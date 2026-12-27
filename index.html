@@ -4,15 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#251247">
-  <meta name="description" content="Jogo da Memória com fotografias, quatro dificuldades e visual arcade retrô.">
+  <meta name="description" content="Jogo da Memória com cartas, quatro dificuldades e visual arcade retrô.">
   <title>JOGO DA MEMÓRIA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261223-preload1">
+  <link rel="stylesheet" href="styles.css?v=20261226-ranking2">
   <script src="ranking-config.js?v=20261223-preload1" defer></script>
   <script src="ranking-online.js?v=20261223-preload1" defer></script>
-  <script src="scripts.js?v=20261223-preload1" defer></script>
+  <script src="scripts.js?v=20261226-ranking2" defer></script>
 </head>
 <body>
   <div class="pixel-overlay" aria-hidden="true"></div>
@@ -35,7 +35,7 @@
       <aside class="setup-panel pixel-panel" aria-labelledby="setup-heading">
         <div class="panel-caption">01 · CONFIGURAÇÕES</div>
         <h2 id="setup-heading">Escolha a dificuldade</h2>
-        <p class="panel-description">Selecione um modo fixo e encontre todos os pares de fotografias.</p>
+        <p class="panel-description">Selecione um modo fixo e encontre todos os pares de cartas.</p>
 
         <div class="setting-block">
           <div class="setting-label"><span>Dificuldade</span><span class="setting-subtle">4 níveis disponíveis</span></div>
@@ -53,7 +53,7 @@
         </button>
         <p class="connection-note" id="connection-note" role="status">Ranking ainda não conectado. Você pode jogar localmente.</p>
 
-        <p class="photo-note">As fotografias são carregadas online e mudam a cada nova partida.</p>
+        <p class="photo-note">As cartas usam imagens online e mudam a cada nova partida.</p>
 
         <div class="setup-bottom">
           <button type="button" class="primary-button" id="start-button"><span aria-hidden="true">▶</span><span id="start-button-label">Iniciar partida</span></button>
@@ -116,7 +116,7 @@
 
     <footer class="footer">
       <span>JOGO DA MEMÓRIA</span>
-      <span>Fotografias por Picsum Photos · Requer conexão à internet</span>
+      <span>Cartas com imagens do Picsum Photos · Requer conexão à internet</span>
     </footer>
   </div>
 
@@ -136,12 +136,13 @@
       <p id="win-record" class="win-record"></p>
       <div class="publish-panel" id="publish-panel" hidden>
         <label for="ranking-nickname">Seu apelido no ranking (3 a 18 caracteres)</label>
-        <div class="publish-input-row">
+        <div class="publish-input-row" id="publish-input-row">
           <input id="ranking-nickname" maxlength="18" autocomplete="nickname" placeholder="Digite um apelido" aria-describedby="publish-message">
           <button id="publish-score" type="button">PUBLICAR</button>
         </div>
         <div id="turnstile-target"></div>
         <p class="publish-message" id="publish-message" role="status" aria-live="polite"></p>
+        <button id="view-ranking-after-publish" class="view-ranking-button" type="button" hidden>🏆 VER O RANKING</button>
         <small>Seu apelido será público. Não use nome completo nem dados pessoais.</small>
       </div>
       <p id="ranking-local-notice" class="ranking-local-notice" hidden>Essa foi uma partida local e não será enviada ao ranking global.</p>

@@ -1,6 +1,6 @@
 'use strict';
 
-/* Jogo da Memória — pares de fotografias de Picsum Photos. */
+/* Jogo da Memória — pares de cartas com imagens do Picsum Photos. */
 
 const $ = (selector) => document.querySelector(selector);
 const ui = {
@@ -23,6 +23,7 @@ const ui = {
   connectionNote: $('#connection-note'),
   publishPanel: $('#publish-panel'), publishScore: $('#publish-score'),
   nickname: $('#ranking-nickname'), publishMessage: $('#publish-message'),
+  publishInputRow: $('#publish-input-row'), viewRankingAfterPublish: $('#view-ranking-after-publish'),
   localNotice: $('#ranking-local-notice'), turnstile: $('#turnstile-target')
 };
 
@@ -233,7 +234,7 @@ function createCard(item, position, photoSeed, version) {
       image.src = photoUrl(photoSeed, item.id, retries);
     } else {
       card.classList.add('photo-error');
-      setMessage('Algumas fotos não carregaram. Verifique sua conexão e reinicie a partida.', true);
+      setMessage('Algumas imagens das cartas não carregaram. Verifique sua conexão e reinicie a partida.', true);
     }
   });
 
@@ -245,7 +246,7 @@ function createCard(item, position, photoSeed, version) {
 }
 
 // O servidor informa somente as imagens disponíveis, nunca as posições dos pares.
-// Guardamos DUAS instâncias carregadas de cada foto e movemos os elementos para
+// Guardamos DUAS instâncias carregadas de cada imagem e movemos os elementos para
 // as cartas quando forem autorizadas pelo servidor. Não há novo src nem novo download
 // ao revelar ou virar novamente uma carta que já foi vista.
 async function preloadOnlinePhotos(assets, pairs, version) {
@@ -253,7 +254,7 @@ async function preloadOnlinePhotos(assets, pairs, version) {
       new Set(assets).size !== pairs ||
       assets.some(src => typeof src !== 'string' ||
         !/^https:\/\/picsum\.photos\/seed\/memoria-[a-z0-9-]+\/320\/400$/.test(src))) {
-    throw new Error('A lista de fotografias recebida é inválida. Atualize o servidor do ranking.');
+    throw new Error('A lista de cartas recebida é inválida. Atualize o servidor do ranking.');
   }
   const cache = new Map();
   let completed = 0;
@@ -276,7 +277,7 @@ async function preloadOnlinePhotos(assets, pairs, version) {
             clearTimeout(timer);
             image.onload = image.onerror = null;
             if (ok && image.naturalWidth > 0) resolve();
-            else reject(new Error('Falha ao carregar uma das fotografias.'));
+            else reject(new Error('Falha ao carregar uma das imagens das cartas.'));
           }
           image.onload = () => finish(true);
           image.onerror = () => finish(false);
@@ -287,7 +288,7 @@ async function preloadOnlinePhotos(assets, pairs, version) {
         return image;
       } catch (error) { lastError = error; }
     }
-    throw lastError || new Error('Não foi possível carregar as fotografias.');
+    throw lastError || new Error('Não foi possível carregar as cartas.');
   }
 
   async function worker() {
@@ -298,14 +299,14 @@ async function preloadOnlinePhotos(assets, pairs, version) {
       if (version !== game.version) return;
       cache.set(src, [first, second]);
       completed++;
-      const info = `Carregando fotografias... ${completed} de ${pairs}`;
+      const info = `Carregando cartas... ${completed} de ${pairs}`;
       setMessage(info);
       ui.hint.querySelector('.board-hint-card p').textContent = info + '. O cronômetro ainda está parado.';
     }
   }
   await Promise.all(Array.from({length:Math.min(4,pairs)},() => worker()));
   if (version !== game.version) throw new Error('Preparação cancelada.');
-  if (cache.size !== pairs) throw new Error('Não foi possível preparar todas as fotografias.');
+  if (cache.size !== pairs) throw new Error('Não foi possível preparar todas as cartas.');
   return cache;
 }
 
@@ -359,7 +360,7 @@ async function flipOnlineCard(card, position, version) {
       const ready = game.onlineImages?.get(move.src);
       const image = ready?.pop();
       if (!image || !image.complete || image.naturalWidth === 0)
-        throw new Error('Fotografia não preparada. Reinicie a partida para evitar atraso no ranking.');
+        throw new Error('Carta não preparada. Reinicie a partida para evitar atraso no ranking.');
       card.querySelector('.card-front').replaceChildren(image);
       card.dataset.photoReady = 'true';
     }
@@ -399,7 +400,7 @@ async function flipOnlineCard(card, position, version) {
           flipped.classList.remove('is-flipped', 'is-wrong');
           flipped.setAttribute('aria-pressed', 'false');
           flipped.setAttribute('aria-label', `Carta ${Number(flipped.dataset.pos) + 1}, virada para baixo`);
-          // Mantém a foto previamente carregada na carta, sem novo acesso à rede.
+          // Mantém a imagem previamente carregada na carta, sem novo acesso à rede.
         }
         game.first = null;
         game.locked = false;
@@ -440,7 +441,7 @@ async function startGame() {
   ui.startLabel.textContent = 'Preparando...';
   ui.hint.hidden = false;
   ui.hint.querySelector('.board-hint-card strong').textContent = 'PREPARANDO O JOGO';
-  ui.hint.querySelector('.board-hint-card p').textContent = 'Preparando a partida e as fotografias. O cronômetro ainda não começou.';
+  ui.hint.querySelector('.board-hint-card p').textContent = 'Preparando a partida e as cartas. O cronômetro ainda não começou.';
   ui.previewStart.hidden = true;
   ui.pauseOverlay.hidden = true;
   ui.pause.disabled = true;
@@ -466,8 +467,8 @@ async function startGame() {
       // a lista embaralhada de URLs (uma por par), separada do baralho secreto.
       game.onlineImages = await preloadOnlinePhotos(game.onlineSession.assets, pairs, version);
       if (version !== game.version) return;
-      setMessage('Fotografias prontas! Confirmando início oficial no Supabase...');
-      ui.hint.querySelector('.board-hint-card p').textContent = 'Fotografias prontas. Confirmando início oficial no servidor...';
+      setMessage('Cartas prontas! Confirmando início oficial no Supabase...');
+      ui.hint.querySelector('.board-hint-card p').textContent = 'Cartas prontas. Confirmando início oficial no servidor...';
       await RankingOnline.request('ready', {
         sessionId: game.onlineSession.sessionId,
         token: game.onlineSession.token
@@ -510,7 +511,7 @@ async function startGame() {
     game.preparing = false;
     if (game.onlineSession) {
       ui.connectionNote.classList.remove('is-connected');
-      ui.connectionNote.textContent = 'Não foi possível preparar as fotografias. A partida ranqueada não foi iniciada.';
+      ui.connectionNote.textContent = 'Não foi possível preparar as cartas. A partida ranqueada não foi iniciada.';
     }
     game.onlineSession = null;
     game.onlineImages = null;
@@ -529,7 +530,7 @@ function flipCard(card, item, position, version) {
   if (version !== game.version || !game.running || game.finished || game.paused || game.locked ||
       card.classList.contains('is-flipped') || card.classList.contains('is-matched')) return;
   card.classList.add('is-flipped');
-  card.setAttribute('aria-label', `Carta ${position + 1}: fotografia revelada`);
+  card.setAttribute('aria-label', `Carta ${position + 1}: carta revelada`);
   card.setAttribute('aria-pressed', 'true');
   sound('flip');
   if (!game.first) {
@@ -640,6 +641,9 @@ function finishGame(serverElapsedMs = null) {
   ui.publishPanel.hidden = !game.onlineSession;
   ui.localNotice.hidden = Boolean(game.onlineSession);
   ui.publishMessage.textContent = '';
+  ui.publishInputRow.hidden = false;
+  ui.turnstile.hidden = false;
+  ui.viewRankingAfterPublish.hidden = true;
   ui.nickname.value = '';
   ui.publishScore.disabled = false;
   if (game.onlineSession && RankingOnline.turnstileEnabled()) {
@@ -675,17 +679,19 @@ async function submitScore() {
       turnstileToken: RankingOnline.currentTurnstileToken()
     });
     ui.publishMessage.textContent = response.result.saved
-      ? 'Resultado publicado! Você já pode consultar o Top 20.'
+      ? 'Resultado salvo! Confira a classificação da sua dificuldade.'
       : 'Seu recorde anterior nessa dificuldade continua valendo.';
-    if (ui.rankingDialog.open) loadRanking();
+    ui.publishInputRow.hidden = true;
+    ui.turnstile.hidden = true;
+    ui.viewRankingAfterPublish.hidden = false;
   } catch (error) {
     ui.publishMessage.textContent = error.message || 'Não foi possível publicar.';
     ui.publishScore.disabled = false;
   }
 }
 
-async function openRanking() {
-  ui.rankingPairs.value = String(readPairs());
+async function openRanking(pairs = readPairs()) {
+  ui.rankingPairs.value = String(pairs);
   if (!ui.rankingDialog.open) ui.rankingDialog.showModal();
   await loadRanking();
 }
@@ -744,7 +750,11 @@ ui.presets.forEach((button) => button.addEventListener('click', () => {
 ui.start.addEventListener('click', startGame);
 ui.previewStart.addEventListener('click', startGame);
 ui.playAgain.addEventListener('click', startGame);
-ui.rankingButton.addEventListener('click', openRanking);
+ui.rankingButton.addEventListener('click', () => openRanking(readPairs()));
+ui.viewRankingAfterPublish.addEventListener('click', () => {
+  ui.dialog.close();
+  openRanking(game.pairs);
+});
 ui.rankingClose.addEventListener('click', () => ui.rankingDialog.close());
 ui.rankingPairs.addEventListener('change', loadRanking);
 ui.publishScore.addEventListener('click', submitScore);
