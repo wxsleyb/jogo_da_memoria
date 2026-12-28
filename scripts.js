@@ -169,30 +169,61 @@ function saveRecord(timeMs) {
   return isBetter;
 }
 
+// Áudio com desbloqueio por toque: Safari/Chrome no iPhone usam WebKit.
 let audioContext;
-function sound(type) {
+function getAudioContext() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return null;
+  if (!audioContext || audioContext.state === 'closed') {
+    audioContext = new AudioContextClass();
+  }
+  return audioContext;
+}
+
+async function sound(type) {
   if (!game.soundEnabled) return;
   try {
-    audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
-    if (audioContext.state === 'suspended') audioContext.resume();
+    // No iOS, sinaliza reprodução de mídia para reduzir o bloqueio pelo modo silencioso.
+    // A API é opcional e pode não existir em todos os navegadores.
+    try {
+      if ('audioSession' in navigator && navigator.audioSession) {
+        navigator.audioSession.type = 'playback';
+      }
+    } catch (_error) { /* Não impedir áudio em navegadores sem suporte. */ }
+
+    const context = getAudioContext();
+    if (!context) return;
+    // O iOS pode suspender ou interromper o contexto ao trocar de app/aba.
+    // Aguarde a retomada ANTES de agendar os osciladores.
+    if (context.state !== 'running') await context.resume();
+    if (!game.soundEnabled || context.state !== 'running') return;
+
     const tones = type === 'win' ? [523, 659, 784] : type === 'match' ? [560, 760] :
       type === 'wrong' ? [280, 220] : [480];
-    const start = audioContext.currentTime;
+    const start = context.currentTime + 0.01;
     tones.forEach((frequency, index) => {
-      const oscillator = audioContext.createOscillator();
-      const gain = audioContext.createGain();
-      const at = start + index * .085;
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      const at = start + index * 0.085;
       oscillator.type = type === 'wrong' ? 'triangle' : 'square';
       oscillator.frequency.value = frequency;
-      gain.gain.setValueAtTime(.0001, at);
-      gain.gain.exponentialRampToValueAtTime(.085, at + .015);
-      gain.gain.exponentialRampToValueAtTime(.0001, at + .12);
-      oscillator.connect(gain).connect(audioContext.destination);
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(0.085, at + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.12);
+      oscillator.connect(gain).connect(context.destination);
       oscillator.start(at);
-      oscillator.stop(at + .13);
+      oscillator.stop(at + 0.13);
+      oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
     });
-  } catch (_error) { /* ignore */ }
+  } catch (_error) { /* Áudio opcional não interrompe a partida. */ }
 }
+
+// Caso o iOS tenha suspendido o áudio, uma nova interação libera o contexto.
+document.addEventListener('pointerdown', () => {
+  if (game.soundEnabled && audioContext && audioContext.state !== 'running') {
+    audioContext.resume().catch(() => {});
+  }
+}, {passive: true});
 
 function cancelActiveTimers() {
   clearInterval(game.timerId);
